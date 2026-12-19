@@ -1,0 +1,6 @@
+ticker,sector,price,pe_ratio,roe,debt_to_equity,earnings_growth,market_cap_cr,passed,fail_reasons
+HDFCBANK.NS,Financial Services,876.45,19.178337,0.11005,,0.213,1352905.47,False,Low ROE (11.0%)
+RELIANCE.NS,Energy,1246.0,20.500164,0.08759,44.325,0.407,1686154.35,False,Low ROE (8.8%)
+TCS.NS,Technology,2540.0,17.4895,0.45573002,9.83,0.15,918994.24,True,PASS
+INFY.NS,Technology,1098.9,14.582006,0.29951,8.567,-0.0,445127.07,True,PASS
+ICICIBANK.NS,Financial Services,1636.3,20.09456,0.1649,,0.221,1176048.34,True,PASS

@@ -1,0 +1,150 @@
+Here is a clean, complete summary of everything we have established so far, followed by your exact next steps since you haven't created any project files yet.
+
+---
+
+### 1. Summary of Your Project Plan
+
+* **What You Are Building:** A **Multi-Factor Stock Screener & Probability-Based Entry System** (not a 100% prediction machine). Instead of guessing exact bottoms or tops, it combines data to find high-probability setups with built-in risk management.
+* **The Core Reality Checks:**
+  * Nothing in the market works 100% of the time—candlesticks and supply/demand zones are probability tools (~50–65% on their own) that work best when backed by volume, trend, and fundamentals.
+  * **Hard Price Boundaries ("Gravity Rules"):** A stock cannot drop below ₹0, is pulled long-term toward its real earnings/intrinsic value, and has daily NSE/BSE circuit limits. Your software will use Book Value/low P/E as a **floor check** and extreme overvaluation as a **ceiling check**.
+* **The 4 Signal Layers You Want to Track (Weighted, Not Equal):**
+  * **Fundamentals & Big Investors (~35%):** Revenue/profit growth, low debt, ROE, P/E, promoter holding, NSE Bulk/Block Deals, and superstar investor history.
+  * **Technical Timing & Volume (~25%):** Moving averages (50/200-day), RSI, demand zones, candlestick confirmation, and volume spikes.
+  * **Macro & Global Market Mood (~20%):** Nifty 50 trend, India VIX, US markets (S&P 500), Brent Crude Oil, USD/INR, RBI/Fed rates, and weather/monsoon impact on specific sectors.
+  * **News & Sentiment (~20%):** Company/sector news, RSS feeds, and FinBERT sentiment scoring (filtering out noisy social media rumors).
+* **Confidence & Risk Layer:** Every stock gets a **score out of 100**, a suggested **stop-loss**, and **paper trading tracking** (virtual money over 30–90 days) before risking real capital.
+* **Key Research Sources:** **Screener.in** (fundamentals), **NSE India** (FII/DII & Bulk Deals), **Zerodha Varsity** (concepts), **QuantInsti** (algo trading in Python), **Hugging Face `ProsusAI/finbert`** (news sentiment), and **Open-Meteo** (free weather API).
+
+---
+
+### 2. Your Starting Setup (Since No Files Exist Yet)
+
+Don't worry about Django, React, MySQL, news scraping, or weather right now. Build **Version 1** as a tiny, working Python engine in your Ubuntu terminal first.
+
+Open your terminal and run these commands to create the folder and install the starter libraries:
+
+```bash
+# 1. Create the project folder
+mkdir -p ~/Desktop/stock_screener/data
+cd ~/Desktop/stock_screener
+
+# 2. Create and activate a virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# 3. Install core Python libraries
+pip install yfinance pandas numpy pandas-ta matplotlib
+```
+
+Next, create just **one starter file** to verify everything works:
+
+```bash
+touch fetch_data.py
+```
+
+---
+
+### 3. Our Phased Build Plan
+
+| Version | Goal | What We Build |
+| :--- | :--- | :--- |
+| **v1 (Now)** | Working Data Engine | `fetch_data.py` to pull NSE stock prices + global context (Nifty 50, Crude, USD/INR, India VIX). |
+| **v2 (Next)** | Filter & Scoring Logic | Moving averages, RSI, volume checks, and a 0–100 scoring script ranked in the terminal. |
+| **v3 (Later)** | Paper Trading & Backtest | Historical backtesting + virtual tracking of win rate, returns, and stop-losses. |
+| **v4 (Final)** | Full App & Alt Data | FinBERT news sentiment, NSE Bulk Deals, MySQL storage, and a Django/React dashboard. |
+
+Run those setup commands in your Ubuntu terminal—once `fetch_data.py` is created and your `venv` is active
+
+
+-----------------------------------------------------------------------------------------
+
+Here is the **CS / Software Engineering breakdown** of every stage in your stock screener pipeline—showing the exact data flow, algorithms, data structures, and internal logic—with a dedicated diagram for each of the 4 stages.
+
+---
+
+### Stage 01: Data Ingestion & Normalization (ETL Pipeline)
+Think of this as your system's **Extract-Transform-Load (ETL)** layer. Raw market data comes from completely different sources (prices as time-series CSV/JSON, news as unstructured text, weather/macro as numbers), so this stage cleans, aligns timestamps, and stores everything into a uniform **PostgreSQL / MySQL / Parquet** schema.
+
+* **Key Functions:** `fetch_ohlcv()`, `fetch_macro()`, `fetch_news_rss()`, `normalize_timestamps()`
+* **Data Structure:** `pandas.DataFrame` indexed by `(ticker, date)` so every downstream function runs vectorized math instead of slow Python loops.
+* **CS Tip (Caching & Rate Limits):** Always cache historical daily prices locally in `data/` or SQL. Only fetch the *latest* day's delta on repeat runs so APIs like `yfinance` don't throttle your IP.
+
+---
+
+### Stage 02: Fundamental Filter (Rule Engine / Predicate Filtering)
+As a CS student, think of Stage 2 as a **fast SQL `WHERE` clause** or a chain of **boolean predicates** (`O(N)` single pass) designed to prune the search space early. Running heavy technicals and NLP sentiment on 500–2,000 stocks wastes CPU and API quota; pruning down to ~20–30 strong candidates first keeps the pipeline fast.
+
+* **Key Functions:** `apply_hard_filters(df)`, `check_floor_ceiling_bounds(stock)`
+* **Logic:** Uses threshold checks (`debt_to_equity < 1.0`, `roe > 15%`, `profit_growth > 0`) plus your **Boundary Checks** (discarding extreme overvaluations where P/E is wildly above the sector median).
+* **Output:** A lightweight list of valid tickers (e.g., `["HDFCBANK.NS", "TCS.NS", "INFY.NS", ...]`) passed to Stage 3.
+
+---
+
+### Stage 03: Weighted Scoring Engine (Vectorized Feature Engineering)
+This is the **brain** of your system. Instead of binary `Pass / Fail` rules, every surviving stock is passed through **4 independent scoring functions**, each returning a normalized score between `0.0` and `1.0`. Then a weighted dot product produces a final score out of **100**:
+
+$$\text{Total Score} = 100 \times (0.35 \cdot S_{\text{fund}} + 0.25 \cdot S_{\text{tech}} + 0.20 \cdot S_{\text{macro}} + 0.20 \cdot S_{\text{news}})$$
+
+* **Fundamentals (`0.35`):** Ranks ROE, debt safety, and earnings growth relative to sector peers.
+* **Technicals (`0.25`):** Computes sliding-window indicators using `pandas-ta` (50/200 DMA crossovers, 14-day RSI pullbacks, volume spikes near demand zones).
+* **Macro (`0.20`):** Shared global modifier (`^NSEI` trend, `^INDIAVIX` fear index, Brent Crude, USD/INR).
+* **News & Sentiment (`0.20`):** Passes scraped headlines through a transformer NLP model (`ProsusAI/finbert`), which outputs probabilities `[positive, negative, neutral]` mapped to a `0–1` score.
+
+---
+
+### Stage 04: Output, Risk Management & Paper Trading Loop
+Think of Stage 4 as both the **presentation layer** and a **feedback loop (state machine)** that validates whether your code actually works in the real world without risking real money.
+
+* **Key Functions:** `calculate_position_size()`, `log_paper_trade()`, `evaluate_closed_trades()`
+* **Risk Math (ATR Stop-Loss):** Uses **Average True Range (ATR)** to automatically set a stop-loss below recent volatility (`Entry - 2 * ATR`) and calculates how many shares to buy so a single wrong signal never loses more than ~1–2% of virtual capital.
+* **Feedback Loop:** Every day at market close (via a Linux `cron` job), a logger records the price of every flagged stock in a `paper_trades` table and checks open positions after 30, 60, and 90 days to compute your real **Win Rate**, **Profit Factor**, and **Max Drawdown**.
+
+---
+
+When you're ready to write the first module in your Ubuntu terminal, let me know and we'll start with **Stage 01 (`fetch_data.py`)**—just clean, working Python code to pull and cache NSE prices + global macro tickers.Here is the **CS / Software Engineering breakdown** of every stage in your stock screener pipeline—showing the exact data flow, functions, data structures, and internal logic—with a dedicated diagram for each of the 4 stages.
+
+---
+
+### Stage 01: Data Ingestion & Normalization (ETL Pipeline)
+Think of this as your system's **Extract-Transform-Load (ETL)** layer. Raw market data arrives in completely different formats (prices as time-series JSON/CSV, news as unstructured text, macro/weather as numbers), so this stage cleans, aligns timestamps, and loads everything into one uniform **MySQL / Parquet** schema.
+
+* **Core Functions:** `clean_missing_values()`, `align_timestamps()`, `cache_to_csv_or_sql()`
+* **Data Structure:** A `pandas.DataFrame` indexed by `(Ticker, Date)` so downstream code runs vectorized math instead of slow Python loops.
+* **CS Tip (Caching):** Always cache historical daily prices locally in `data/` or SQL and only fetch the latest day's delta on repeat runs so free APIs like `yfinance` don't throttle your IP.
+
+![alt text](image.png)
+
+---
+
+### Stage 02: Fundamental Filter (Predicate Rule Engine)
+From a CS perspective, Stage 2 is a **fast SQL `WHERE` clause** or a chain of **boolean predicates** (`O(N)` single pass) that prunes the search space early. Running heavy technical indicators and NLP sentiment on 500–2,000 stocks wastes CPU and API quota; dropping weak companies first keeps the pipeline fast.
+
+* **Gate Logic:** Sequential boolean checks (`Debt-to-Equity < 1.0`, `ROE > 15% & Profit Growth > 0`, and your valuation boundary check `P/E < Sector Avg * 1.5`).
+* **Output:** A pruned array of valid tickers (e.g., `['HDFCBANK.NS', 'TCS.NS', 'INFY.NS']`) passed to Stage 3.
+![alt text](image-1.png)
+
+---
+
+### Stage 03: Weighted Scoring Engine (Feature Engineering)
+This is the **brain** of your system. Instead of binary `Pass / Fail` rules, every surviving stock is routed through **4 independent scoring modules**, each returning a normalized score between `0.0` and `1.0`. A weighted dot product produces the final score out of **100**:
+
+$$\text{Total Score} = 100 \times (0.35 \cdot S_{\text{fund}} + 0.25 \cdot S_{\text{tech}} + 0.20 \cdot S_{\text{macro}} + 0.20 \cdot S_{\text{news}})$$
+
+* **Fundamentals (`0.35`):** Ranks valuation, ROE, debt safety, and earnings growth.
+* **Technicals (`0.25`):** Computes sliding-window indicators using `pandas-ta` (50/200 DMA crossovers, 14-day RSI pullbacks, volume spikes near demand zones).
+* **Macro (`0.20`):** Shared global modifier (`^NSEI` trend, `^INDIAVIX`, Brent Crude, USD/INR).
+* **News NLP (`0.20`):** Passes scraped headlines through a transformer model (`ProsusAI/finbert`), mapping sentiment probabilities to a `0.0–1.0` score.
+![alt text](image-2.png)
+---
+
+### Stage 04: Output, Risk Management & Paper Trading Loop
+Stage 4 acts as both the **output layer** and a **feedback loop (state machine)** that validates whether your logic actually works in live markets without risking real money.
+
+* **Risk Math (ATR Stop-Loss):** Uses **Average True Range (ATR)** to set a volatility-adjusted stop-loss (`Entry - 2 * ATR`) and caps max loss at ~2% of virtual capital per trade.
+* **Feedback Loop:** An automated daily `cron` job logs flagged stocks (`Score >= 75`) into a `paper_trades` table and evaluates open positions over **30, 60, and 90 days** to calculate real **Win Rate**, **Average Return**, and **Max Drawdown**.
+![alt text](image-3.png)
+
+---
+
+When you're ready to write the first module in your Ubuntu terminal, let me know and we'll start with **Stage 01 (`fetch_data.py`)**—clean, working Python code to pull and cache NSE prices plus global macro tickers.

@@ -1,0 +1,5 @@
+ticker,price,1h_zone,stop_loss,target_1to2,confirmed,status
+BHARTIARTL.NS,2017.6,[2006.9-2015.2],1999.78,2053.24,True,CONFIRMED (Bullish Close + HighVol)
+MARUTI.NS,13577.0,[13535.0-13560.0],13493.18,13744.64,True,CONFIRMED (Bullish Close + HighVol)
+ICICIBANK.NS,1642.5,[1638.5-1643.7],1634.14,1659.94,False,WAIT (No 15m confirmation candle yet)
+AXISBANK.NS,1412.3,[1407.8-1440.0],1403.7,1429.5,False,WAIT (No 15m confirmation candle yet)

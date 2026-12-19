@@ -1,0 +1,4 @@
+ticker,score,price,stop_loss,target,rsi,fvg_status,signals
+TCS.NS,93.5,2540.0,2376.6,2866.8,45.1,IN FVG [2414.8-2487.0],"Uptrend(>200DMA), GoldenCross, InsideFreshFVG, Pullback(RSI=45.1)"
+ICICIBANK.NS,88.8,1636.3,1601.49,1705.92,38.6,IN FVG [1616.0-1639.8],"Uptrend(>200DMA), GoldenCross, InsideFreshFVG, Pullback(RSI=38.6)"
+INFY.NS,68.9,1098.9,1031.62,1233.46,35.5,1 fresh FVG,"GoldenCross, Pullback(RSI=35.5)"
